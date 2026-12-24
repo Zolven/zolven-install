@@ -67,7 +67,7 @@ CLOUD_ENROLLMENT_URL="${ZOLVEN_CLOUD_ENROLLMENT_URL:-}"
 CLOUD_DECOMMISSION_URL="${ZOLVEN_CLOUD_DECOMMISSION_URL:-}"
 CLOUD_ENROLLMENT_STUB_FILE="${ZOLVEN_CLOUD_ENROLLMENT_STUB_FILE:-}"
 CLOUD_MACHINE_REGION="${ZOLVEN_CLOUD_MACHINE_REGION:-}"
-CLOUD_TUNNEL_PROVIDER="${ZOLVEN_CLOUD_TUNNEL_PROVIDER:-wireguard}"
+CLOUD_TUNNEL_PROVIDER="${ZOLVEN_CLOUD_TUNNEL_PROVIDER:-cloudflare}"
 CLOUD_TUNNEL_PUBLIC_KEY="${ZOLVEN_CLOUD_TUNNEL_PUBLIC_KEY:-}"
 CLOUD_RUNTIME_VERSION_HINT="${ZOLVEN_RUNTIME_VERSION_HINT:-}"
 
@@ -493,7 +493,7 @@ Environment:
   ZOLVEN_CLOUD_ENROLLMENT_STUB_FILE
                                    Dev/test JSON stub for enrollment responses
   ZOLVEN_CLOUD_MACHINE_REGION      Optional machine region hint for enrollment
-  ZOLVEN_CLOUD_TUNNEL_PROVIDER     Tunnel provider preference (default: wireguard)
+  ZOLVEN_CLOUD_TUNNEL_PROVIDER     Tunnel provider preference (default: cloudflare)
   ZOLVEN_CLOUD_TUNNEL_PUBLIC_KEY   Optional tunnel public key presented at enrollment
   ZOLVEN_RUNTIME_VERSION_HINT      Optional runtime version/ref hint sent at enrollment
 EOF
@@ -1260,10 +1260,14 @@ enroll_cloud_runtime() {
         region: $region
       },
       tunnel: {
-        provider_preference: $provider_preference,
-        public_key: $public_key
+        provider_preference: $provider_preference
       }
     }
+    | if $public_key != "" then
+        .tunnel.public_key = $public_key
+      else
+        .
+      end
     | if $ssh_host_key_fingerprint != "" then
         .machine.ssh_host_key_fingerprint = $ssh_host_key_fingerprint
       else
@@ -1297,7 +1301,7 @@ enroll_cloud_runtime() {
   CLOUD_EDGE_JWKS_URL="$(enrollment_response_value "$response" '.edge.jwks_url' 'edge.jwks_url')"
   CLAIM_URL="$(enrollment_response_value "$response" '.claim_url' 'claim_url')"
   CLOUD_HEARTBEAT_INTERVAL_S="$(printf '%s' "$response" | jq -r '(.heartbeat_interval_s // 30 | tostring)' 2>/dev/null || printf '30')"
-  CLOUD_TUNNEL_PROVIDER="$(printf '%s' "$response" | jq -r '(.tunnel.provider // "wireguard")' 2>/dev/null || printf 'wireguard')"
+  CLOUD_TUNNEL_PROVIDER="$(printf '%s' "$response" | jq -r '(.tunnel.provider // "cloudflare")' 2>/dev/null || printf 'cloudflare')"
   CLOUD_TUNNEL_CONFIG_JSON="$(printf '%s' "$response" | jq -c '.tunnel.config // {}' 2>/dev/null || printf '{}')"
   CLOUD_DID_ENROLL=1
 
