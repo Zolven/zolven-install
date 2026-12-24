@@ -63,7 +63,7 @@ Additional cloud inputs:
 
 ```bash
 ZOLVEN_CLOUD_MACHINE_REGION=mad
-ZOLVEN_CLOUD_TUNNEL_PROVIDER=wireguard
+ZOLVEN_CLOUD_TUNNEL_PROVIDER=cloudflare
 ZOLVEN_CLOUD_ENROLLMENT_STUB_FILE=/path/to/enrollment-response.json  # dev/test only
 ```
 
